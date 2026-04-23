@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Shallow Well Survey App</title>
+  <style>
+    :root{
+      --bg:#f3f7fb;--card:#fff;--text:#1f2937;--muted:#6b7280;--border:#d1d5db;
+      --accent:#2563eb;--accent2:#1d4ed8;--good:#15803d;--bad:#b91c1c;--warn:#b45309;
+      --shadow:0 8px 24px rgba(15,23,42,.08);--radius:16px;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0}
+    .wrap{max-width:1100px;margin:0 auto;padding:12px}
+    .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+    h1,h2,h3{margin:0 0 8px 0;line-height:1.2}
+    h1{font-size:24px} h2{font-size:19px} h3{font-size:16px}
+    .sub,.small{color:var(--muted);font-size:13px;line-height:1.5}
+    .notice{padding:12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:13px;line-height:1.4;margin-top:10px}
+    .warning{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+    .grid,.grid-3,.row{display:grid;gap:12px;grid-template-columns:1fr}
+    .field{display:flex;flex-direction:column;gap:6px}
+    label{font-size:14px;font-weight:700}
+    input,select,textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:16px;background:#fff;color:var(--text);appearance:none}
+    textarea{min-height:96px;resize:vertical}
+    input[readonly]{background:#f8fafc}
+    button{width:100%;min-height:50px;border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+    button.secondary{background:#374151} button.ghost{background:#6b7280} button.success{background:var(--good)} button.warn{background:var(--warn)}
+    .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2ff;color:#3730a3}
+    
+    /* Interactive Chips CSS for Multiple Selection */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .chip-label { position: relative; display: inline-block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .chip-label input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+    .chip-text { display: inline-block; padding: 12px 18px; border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: 14px; color: var(--text); transition: 0.2s ease; user-select: none; font-weight: 500; }
+    .chip-label input:checked ~ .chip-text { background: #eef2ff; border-color: var(--accent); color: var(--accent2); font-weight: 700; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15); }
+    
+    .result-grid{display:grid;grid-template-columns:1fr;gap:12px}
+    .metric{border:1px solid var(--border);border-radius:14px;padding:14px;background:#fff}
+    .metric .name{font-size:13px;color:var(--muted);margin-bottom:6px}
+    .metric .value{font-size:22px;font-weight:700;word-break:break-word}
+    .status-good{color:var(--good)} .status-bad{color:var(--bad)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:#fff;margin-top:12px}
+    table{width:100%;min-width:980px;border-collapse:collapse;background:#fff}
+    th,td{border-bottom:1px solid var(--border);padding:10px;text-align:left;font-size:14px;vertical-align:top}
+    th{background:#eef2ff;position:sticky;top:0;z-index:1}
+    .photo-wrap img{width:100%;min-height:180px;max-height:320px;object-fit:contain;border:1px solid var(--border);border-radius:12px;background:#f8fafc}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .tab{padding:10px;border-radius:12px;border:1px solid var(--border);background:#fff;color:var(--text);font-weight:700;font-size:13px}
+    .tab.active{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8}
+    .tabpane{display:none}
+    .tabpane.active{display:block}
+    #mapFrame{width:100%;height:420px;border:1px solid var(--border);border-radius:12px}
+    .sticky-actions{position:sticky;bottom:0;z-index:10;background:rgba(243,247,251,.95);backdrop-filter:blur(6px);padding:8px 0 calc(8px + env(safe-area-inset-bottom)) 0}
+    .sticky-actions .inner{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+    .two-col{display:grid;grid-template-columns:1fr;gap:12px}
+    @media (min-width:700px){
+      .wrap{padding:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.row{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .result-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sticky-actions .inner{grid-template-columns:repeat(6,minmax(0,1fr))}
+      .two-col{grid-template-columns:1.3fr .7fr}
+    }
+    @media print{
+      body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}.sticky-actions,.tabs,#installBtn,.notice:not(.printable),#photoBtn,#gpsBtn,#todayBtn,#syncNowBtn,#deleteAllBtn,#exportCsvBtn,#clearFormBtn,#jsonBtn{display:none !important}
+      .tabpane{display:block !important}
+      .wrap{max-width:none;padding:0}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Shallow Well Survey App</h1>
+    <div class="sub">Installable phone-friendly app with dashboard, map, printable report, offline save, Google Drive shortcut, and optional Google Sheets sync.</div>
+    <div class="pills">
+      <span class="pill">Installable</span><span class="pill">GPS</span><span class="pill">Camera</span><span class="pill">Dashboard</span><span class="pill">Map</span><span class="pill">Print</span><span class="pill">Sync Ready</span>
+    </div>
+    <div class="notice printable">Use the tabs below. Records save on this device. For online sync, paste your Google Apps Script Web App URL in Settings.</div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="form">Form</button>
+      <button class="tab" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="map">Map</button>
+      <button class="tab" data-tab="report">Report</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </div>
+  </div>
+
+  <div id="form" class="tabpane active">
+    <div class="card">
+      <h2>Interview and Well Information</h2>
+      <div class="grid">
+        <div class="field">
+          <label>1. District</label>
+          <select id="district">
+            <option value="">Select District</option>
+            <option>City Proper</option><option>Arevalo</option><option>Mandurriao</option>
+            <option>LaPaz</option><option>Jaro</option><option>Lapuz</option><option>Molo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>2. Barangay</label>
+          <select id="barangay">
+            <option value="">Select Barangay</option>
+          </select>
+        </div>
+        <div class="field"><label>3. Zone</label><input id="zone" type="text" /></div>
+        <div class="field"><label>4A. GPS Coordinate Latitude X</label><input id="latX" type="number" step="any" inputmode="decimal" /></div>
+        <div class="field"><label>4B. GPS Coordinate Latitude Y</label><input id="latY" type="number" step="any" inputmode="decimal" /></div>
+        <div class="field"><label>5. Name of the Interviewee</label><input id="interviewee" type="text" /></div>
+        <div class="field"><label>6. Date and Time of Interview</label><input id="interviewDateTime" type="datetime-local" /></div>
+        <div class="field"><label>7. Gina-usar sang Pamilya (Owned)</label><select id="usedByFamily"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>8. Gina-usar sang pamilya kag pumuluyo</label><select id="usedByFamilyResidents"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>9. Pila ka tawo ang naga-usar sang tubig sang bubon adlaw (Population)</label><input id="population" type="number" min="0" inputmode="numeric" /></div>
+        <div class="field"><label>10. Pila ka tabay ang bubon (1-10 or manual)</label><input id="wellDepth" type="number" min="0" step="0.01" inputmode="decimal" /></div>
+        <div class="field"><label>11. Pila ka tabay ang normal na level (1-10)</label><input id="normalLevel" type="number" min="0" step="0.01" inputmode="decimal" /></div>
+        <div class="field"><label>12. Pila ka tabay sa subong (1-10)</label><input id="currentLevel" type="number" min="0" step="0.01" inputmode="decimal" /></div>
+        
+        <div class="field">
+          <label>13. Other water source (Select multiple)</label>
+          <div class="chip-group">
+            <label class="chip-label">
+              <input type="checkbox" name="otherWaterSource" value="MIWD">
+              <span class="chip-text">MIWD</span>
+            </label>
+            <label class="chip-label">
+              <input type="checkbox" name="otherWaterSource" value="Water refilling station">
+              <span class="chip-text">Water refilling station</span>
+            </label>
+            <label class="chip-label">
+              <input type="checkbox" name="otherWaterSource" value="Delivery">
+              <span class="chip-text">Delivery</span>
+            </label>
+            <label class="chip-label">
+              <input type="checkbox" name="otherWaterSource" id="otherWaterSourceOthers" value="Others">
+              <span class="chip-text">Others</span>
+            </label>
+          </div>
+          <input type="text" id="otherWaterSourceText" placeholder="Please specify other source..." style="display:none; margin-top: 8px;" />
+        </div>
+
+        <div class="field"><label>14. Sa diin gina usar ang tubig</label><input id="waterUse" type="text" placeholder="Manual input" /></div>
+        <div class="field"><label>21. Remarks</label><textarea id="remarks"></textarea></div>
+      </div>
+      <div class="row">
+        <button type="button" id="gpsBtn">Detect GPS Coordinate</button>
+        <button type="button" class="secondary" id="photoBtn">Take or Choose Photo</button>
+        <button type="button" class="ghost" id="todayBtn">Set Date and Time Now</button>
+      </div>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none" />
+      <div class="two-col" style="margin-top:14px">
+        <div class="field">
+          <label>Photo File Name</label>
+          <input id="photoName" type="text" readonly />
+        </div>
+        <div class="photo-wrap">
+          <label>Photo Preview</label>
+          <img id="photoPreview" alt="No photo selected" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Automatic Computation</h2>
+      <div class="result-grid">
+        <div class="metric"><div class="name">15. Volume per Shallow Well</div><div class="value" id="volumePerWell">0 L</div></div>
+        <div class="metric"><div class="name">16. Total Daily Water Need</div><div class="value" id="dailyNeed">0 L</div></div>
+        <div class="metric"><div class="name">17. Current Supply of Shallow Wells</div><div class="value" id="currentSupply">0 L</div></div>
+        <div class="metric"><div class="name">18. Available Water Supply</div><div class="value" id="availableSupply">0 L</div></div>
+        <div class="metric"><div class="name">19. Status of Water Sufficiency</div><div class="value" id="status">Sufficient</div></div>
+        <div class="metric"><div class="name">20. Individuals Affected</div><div class="value" id="affected">0</div></div>
+      </div>
+      <p class="small">Volume = Normal Level × 200. Daily Need = Population × 30. Current Supply = Current Level × 200. Available Supply = Current Supply − Daily Need.</p>
+    </div>
+
+    <div class="card">
+      <h2>Saved Records</h2>
+      <div class="table-wrap">
+        <table id="recordsTable">
+          <thead>
+            <tr>
+              <th>District</th><th>Barangay</th><th>Zone</th><th>Interviewee</th><th>Date/Time</th><th>Population</th><th>Normal Level</th><th>Current Level</th><th>Daily Need</th><th>Current Supply</th><th>Available Supply</th><th>Status</th><th>Affected</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboard" class="tabpane">
+    <div class="card">
+      <h2>Dashboard Summary</h2>
+      <div class="result-grid">
+        <div class="metric"><div class="name">Total Records</div><div class="value" id="dashRecords">0</div></div>
+        <div class="metric"><div class="name">Total Population</div><div class="value" id="dashPopulation">0</div></div>
+        <div class="metric"><div class="name">Individuals Affected</div><div class="value" id="dashAffected">0</div></div>
+        <div class="metric"><div class="name">Sufficient Wells</div><div class="value" id="dashSufficient">0</div></div>
+        <div class="metric"><div class="name">Insufficient Wells</div><div class="value" id="dashInsufficient">0</div></div>
+        <div class="metric"><div class="name">Total Available Supply</div><div class="value" id="dashSupply">0 L</div></div>
+      </div>
+      <div class="table-wrap">
+        <table id="districtSummaryTable">
+          <thead><tr><th>District</th><th>Records</th><th>Population</th><th>Affected</th><th>Insufficient</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="map" class="tabpane">
+    <div class="card">
+      <h2>Map View</h2>
+      <div class="small">This uses OpenStreetMap through a generated embed. Records without GPS coordinates are skipped.</div>
+      <iframe id="mapFrame" title="Map View"></iframe>
+    </div>
+  </div>
+
+  <div id="report" class="tabpane">
+    <div class="card">
+      <h2>Printable Report</h2>
+      <div class="row">
+        <button id="printBtn">Print Report</button>
+        <button class="secondary" id="jsonBtn">Backup JSON</button>
+        <button class="secondary" id="exportCsvBtn">Export CSV</button>
+      </div>
+      <div id="reportContent" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <div id="settings" class="tabpane">
+    <div class="card">
+      <h2>Settings and Online Sync</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Google Apps Script Web App URL</label>
+          <input id="syncUrl" type="url" placeholder="Paste your deployed Google Apps Script web app URL" />
+        </div>
+        <div class="field">
+          <label>Sync Notes</label>
+          <textarea readonly>To enable online sync to Google Sheets:
+1. Create a Google Sheet.
+2. Create a Google Apps Script attached to that sheet.
+3. Deploy it as a Web App that accepts POST requests.
+4. Paste the Web App URL here.
+5. Use Sync Now to upload all saved records.</textarea>
+        </div>
+      </div>
+      <div class="row">
+        <button id="syncNowBtn">Sync Now</button>
+        <button class="secondary" id="driveBtn">Open Google Drive Folder</button>
+        <button class="ghost" id="installBtn">Install App</button>
+        <button class="warn" id="deleteAllBtn">Delete All Records</button>
+      </div>
+      <div id="syncStatus" class="notice warning">No sync URL saved yet.</div>
+    </div>
+  </div>
+
+  <div class="sticky-actions">
+    <div class="wrap" style="padding-top:0;padding-bottom:0">
+      <div class="inner">
+        <button class="success" id="addBtn">Add Record</button>
+        <button class="secondary" id="clearFormBtn">Clear Form</button>
+        <button class="secondary" id="exportCsvBtn2">Export CSV</button>
+        <button class="ghost" id="goDashboardBtn">Dashboard</button>
+        <button class="ghost" id="goReportBtn">Report</button>
+        <button class="ghost" id="driveBtn2">Drive</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Included otherWaterSourceText in IDs array to bind listeners
+const ids=['district','barangay','zone','latX','latY','interviewee','interviewDateTime','usedByFamily','usedByFamilyResidents','population','wellDepth','normalLevel','currentLevel','otherWaterSource','otherWaterSourceText','waterUse','remarks'];
+const STORAGE_KEY='shallow_well_records_full_v1';
+const SETTINGS_KEY='shallow_well_settings_full_v1';
+let currentPhotoData=''; let records=[]; let deferredPrompt=null;
+
+// Master list of Iloilo City Barangays by District
+const barangaysByDistrict = {
+  "City Proper": ["Arsenal Aduana", "Baybay Tanza", "Bonifacio Tanza", "Concepcion-Montes", "Danao", "Delgado-Jalandoni-Bagumbayan", "Edganzon", "Flores", "General Hughes-Montes", "Gloria", "Hipodromo", "Inday", "Jalandoni-Wilson", "Kahirupan", "Kauswagan", "Legaspi dela Rama", "Liberation", "Mabolo-Delgado", "Magsaysay", "Malipayon-Delgado", "Maria Clara", "Monica Blumentritt", "Muelle Loney-Montes", "Nonoy", "Ortiz", "Osmeña", "President Roxas", "Rima-Rizal", "Rizal Estanzuela", "Rizal Ibarra", "Rizal Palapala I", "Rizal Palapala II", "Roxas Village", "Sampaguita", "San Agustin", "San Felix", "San Jose", "Santo Rosario-Duran", "Tanza-Esperanza", "Timawa Tanza I", "Timawa Tanza II", "Veterans Village", "Villa Anita", "Yulo-Arroyo", "Zamora-Melliza"],
+  "Arevalo": ["Bonifacio", "Calaparan", "Dulonan", "Mohon", "Quezon", "San Jose", "San Vicente", "Santa Filomina", "Santo Domingo", "Santo Niño Norte", "Santo Niño Sur", "So-oc", "Yulo Drive"],
+  "Mandurriao": ["Abeto Mirasol Taft South (Quirico Abeto)", "Airport (Tabucan Airport)", "Bakhaw", "Bolilao", "Buhang Taft North", "Calahunan", "Dungon C", "Guzman-Jesena", "Hibao-an Norte", "Hibao-an Sur", "Navais", "Oñate de Leon", "Pale Benedicto Rizal", "PHHC Block 17", "PHHC Block 22 NHA", "San Rafael", "Santa Rosa", "Tabucan"],
+  "LaPaz": ["Aguinaldo", "Baldoza", "Bantud", "Banuyao", "Burgos-Mabini-Plaza", "Caingin", "Divinagracia", "Gustilo", "Hinactacan", "Ingore", "Jereos", "Laguda", "Lopez Jaena Norte", "Lopez Jaena Sur", "Luna", "MacArthur", "Magdalo", "Magsaysay Village", "Nabitasan", "Railway", "Rizal", "San Isidro", "San Nicolas", "Tabuc Suba", "Ticud"],
+  "Jaro": ["Arguelles", "Balabago", "Balantang", "Benedicto", "Bito-on", "Buhang", "Buntatala", "Camalig", "Cuartero", "Cubay", "Democracia", "Desamparados", "Dungon A", "Dungon B", "Fajardo", "Javellana", "Lanit", "Libertad", "Lopez Jaena", "Luna", "M.H. del Pilar", "M.V. Hechanova", "Ma. Cristina", "Montinola", "Our Lady of Fatima", "Our Lady of Lourdes", "San Vicente", "Sambag", "San Isidro", "San Jose", "San Pedro", "San Roque", "Simon Ledesma", "Tabuc Suba", "Tacas", "Tagbac", "Taytay Zone II", "Ungka"],
+  "Lapuz": ["Alalasan", "Bo. Obrero", "Don Esteban", "Jalandoni Estate", "Lapuz Norte", "Lapuz Sur", "Libertad", "Loboc", "Mansaya", "Progreso", "Punong", "Sinikway"],
+  "Molo": ["Calumpang", "Cochero", "Compania", "East Baluarte", "East Timawa", "Habog-Habog Salvacion", "Infante", "Kasingkasing", "Katilingban", "Molo Boulevard", "North Avanceña", "North Baluarte", "North Fundidor", "North San Jose", "Poblacion", "San Antonio", "San Juan", "San Pedro", "South Baluarte", "South Fundidor", "South San Jose", "Taal", "Tap-oc", "West Habog-Habog", "West Timawa"]
+};
+
+// Event listener to update the barangay dropdown when a district is selected
+document.getElementById('district').addEventListener('change', function() {
+    const barangaySelect = document.getElementById('barangay');
+    const selectedDistrict = this.value;
+
+    barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+
+    if (selectedDistrict && barangaysByDistrict[selectedDistrict]) {
+        barangaysByDistrict[selectedDistrict].forEach(brgy => {
+            const option = document.createElement('option');
+            option.value = brgy;
+            option.textContent = brgy;
+            barangaySelect.appendChild(option);
+        });
+    }
+});
+
+// Setup event listeners
+ids.forEach(id => {
+  // Handle the checkboxes differently from standard inputs
+  if (id === 'otherWaterSource') {
+    document.querySelectorAll('input[name="otherWaterSource"]').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        // Toggle visibility of text field if 'Others' is clicked
+        if (cb.value === 'Others') {
+          document.getElementById('otherWaterSourceText').style.display = cb.checked ? 'block' : 'none';
+        }
+        calculate();
+      });
+    });
+    return;
+  }
+  
+  const el = document.getElementById(id);
+  if(el){ 
+    el.addEventListener('input', calculate); 
+    el.addEventListener('change', calculate); 
+  }
+});
+
+function num(id){const v=parseFloat(document.getElementById(id).value); return Number.isFinite(v)?v:0;}
+
+// Updated text function to grab values from the chip checkboxes AND the manual text field
+function text(id){
+  if (id === 'otherWaterSource') {
+    const checkedBoxes = document.querySelectorAll('input[name="otherWaterSource"]:checked');
+    return Array.from(checkedBoxes).map(cb => {
+      if (cb.value === 'Others') {
+        const customText = document.getElementById('otherWaterSourceText').value.trim();
+        return customText ? `Others (${customText})` : 'Others';
+      }
+      return cb.value;
+    }).join(', ');
+  }
+  
+  if (id === 'otherWaterSourceText') return ''; // Handled automatically by the block above
+  
+  const el = document.getElementById(id);
+  return el ? el.value || '' : '';
+}
+
+function formatLiters(n){return `${n.toLocaleString(undefined,{maximumFractionDigits:2})} L`;}
+function escapeHtml(str){return String(str??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');}
+
+function calculate(){
+  const population=num('population'), normalLevel=num('normalLevel'), currentLevel=num('currentLevel');
+  const volumePerWell=normalLevel*200, dailyNeed=population*30, currentSupply=currentLevel*200, availableSupply=currentSupply-dailyNeed;
+  const status=availableSupply>=0?'Sufficient':'Insufficient', affected=status==='Insufficient'?population:0;
+  document.getElementById('volumePerWell').textContent=formatLiters(volumePerWell);
+  document.getElementById('dailyNeed').textContent=formatLiters(dailyNeed);
+  document.getElementById('currentSupply').textContent=formatLiters(currentSupply);
+  document.getElementById('availableSupply').textContent=formatLiters(availableSupply);
+  const s=document.getElementById('status'); s.textContent=status; s.className=status==='Sufficient'?'value status-good':'value status-bad';
+  document.getElementById('affected').textContent=affected.toLocaleString();
+  return {volumePerWell,dailyNeed,currentSupply,availableSupply,status,affected};
+}
+
+function currentRecord(){
+  const c=calculate();
+  return {
+    district:text('district'), barangay:text('barangay'), zone:text('zone'),
+    latX:text('latX'), latY:text('latY'),
+    interviewee:text('interviewee'), interviewDateTime:text('interviewDateTime'),
+    usedByFamily:text('usedByFamily'), usedByFamilyResidents:text('usedByFamilyResidents'),
+    population:num('population'), wellDepth:num('wellDepth'), normalLevel:num('normalLevel'), currentLevel:num('currentLevel'),
+    otherWaterSource:text('otherWaterSource'), waterUse:text('waterUse'), remarks:text('remarks'),
+    photoName:text('photoName'), photoData:currentPhotoData,
+    volumePerWell:c.volumePerWell, dailyNeed:c.dailyNeed, currentSupply:c.currentSupply,
+    availableSupply:c.availableSupply, status:c.status, affected:c.affected
+  };
+}
+
+function saveRecords(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); refreshViews(); }
+function loadRecords(){ try{const raw=localStorage.getItem(STORAGE_KEY); if(raw){const p=JSON.parse(raw); if(Array.isArray(p)) records=p;}}catch(e){records=[];} refreshViews(); }
+
+function saveSettings(){ localStorage.setItem(SETTINGS_KEY, JSON.stringify({syncUrl:text('syncUrl')})); updateSyncStatus(); }
+function loadSettings(){ try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'); document.getElementById('syncUrl').value=s.syncUrl||'';}catch(e){} updateSyncStatus(); }
+function updateSyncStatus(){ const el=document.getElementById('syncStatus'); const url=text('syncUrl'); el.textContent=url?`Sync URL saved: ${url}`:'No sync URL saved yet.'; el.className='notice' + (url?'':' warning'); }
+
+function addRecord(){
+  const record=currentRecord(); records.push(record); saveRecords(); renderTable(); clearForm();
+  alert('Record added successfully.'); showTab('dashboard');
+}
+
+function renderTable(){
+  const tbody=document.querySelector('#recordsTable tbody'); tbody.innerHTML='';
+  records.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${escapeHtml(r.district)}</td><td>${escapeHtml(r.barangay)}</td><td>${escapeHtml(r.zone)}</td><td>${escapeHtml(r.interviewee)}</td><td>${escapeHtml(r.interviewDateTime)}</td><td>${r.population}</td><td>${r.normalLevel}</td><td>${r.currentLevel}</td><td>${r.dailyNeed}</td><td>${r.currentSupply}</td><td>${r.availableSupply}</td><td>${escapeHtml(r.status)}</td><td>${r.affected}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function refreshDashboard(){
+  const totalRecords=records.length;
+  const totalPopulation=records.reduce((a,r)=>a+(+r.population||0),0);
+  const totalAffected=records.reduce((a,r)=>a+(+r.affected||0),0);
+  const sufficient=records.filter(r=>r.status==='Sufficient').length;
+  const insufficient=records.filter(r=>r.status==='Insufficient').length;
+  const totalAvailable=records.reduce((a,r)=>a+(+r.availableSupply||0),0);
+  document.getElementById('dashRecords').textContent=totalRecords.toLocaleString();
+  document.getElementById('dashPopulation').textContent=totalPopulation.toLocaleString();
+  document.getElementById('dashAffected').textContent=totalAffected.toLocaleString();
+  document.getElementById('dashSufficient').textContent=sufficient.toLocaleString();
+  document.getElementById('dashInsufficient').textContent=insufficient.toLocaleString();
+  document.getElementById('dashSupply').textContent=formatLiters(totalAvailable);
+
+  const byDistrict={};
+  records.forEach(r=>{
+    const d=r.district||'Unspecified';
+    if(!byDistrict[d]) byDistrict[d]={records:0,population:0,affected:0,insufficient:0};
+    byDistrict[d].records++;
+    byDistrict[d].population += (+r.population||0);
+    byDistrict[d].affected += (+r.affected||0);
+    byDistrict[d].insufficient += (r.status==='Insufficient'?1:0);
+  });
+  const tbody=document.querySelector('#districtSummaryTable tbody'); tbody.innerHTML='';
+  Object.entries(byDistrict).forEach(([d,v])=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${escapeHtml(d)}</td><td>${v.records}</td><td>${v.population}</td><td>${v.affected}</td><td>${v.insufficient}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function refreshMap(){
+  const pts=records.filter(r=>r.latX && r.latY);
+  const map=document.getElementById('mapFrame');
+  if(!pts.length){ map.srcdoc='<p style="font-family:Arial;padding:20px">No GPS coordinates saved yet.</p>'; return; }
+  const lats=pts.map(r=>parseFloat(r.latX)).filter(Number.isFinite), lons=pts.map(r=>parseFloat(r.latY)).filter(Number.isFinite);
+  if(!lats.length||!lons.length){ map.srcdoc='<p style="font-family:Arial;padding:20px">Invalid GPS data.</p>'; return; }
+  const minLat=Math.min(...lats)-0.01, maxLat=Math.max(...lats)+0.01, minLon=Math.min(...lons)-0.01, maxLon=Math.max(...lons)+0.01;
+  const markers=pts.map(r=>`marker=${encodeURIComponent(r.latX)},${encodeURIComponent(r.latY)}`).join('&');
+  map.src=`https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&${markers}`;
+}
+
+function refreshReport(){
+  const c=document.getElementById('reportContent');
+  if(!records.length){ c.innerHTML='<div class="notice warning">No records yet.</div>'; return; }
+  const summary=`<div class="result-grid">
+    <div class="metric"><div class="name">Total Records</div><div class="value">${records.length}</div></div>
+    <div class="metric"><div class="name">Total Population</div><div class="value">${records.reduce((a,r)=>a+(+r.population||0),0)}</div></div>
+    <div class="metric"><div class="name">Individuals Affected</div><div class="value">${records.reduce((a,r)=>a+(+r.affected||0),0)}</div></div>
+  </div>`;
+  const rows=records.map((r,i)=>`<tr>
+    <td>${i+1}</td><td>${escapeHtml(r.district)}</td><td>${escapeHtml(r.barangay)}</td><td>${escapeHtml(r.zone)}</td>
+    <td>${escapeHtml(r.interviewee)}</td><td>${escapeHtml(r.interviewDateTime)}</td><td>${r.population}</td>
+    <td>${r.normalLevel}</td><td>${r.currentLevel}</td><td>${r.currentSupply}</td><td>${r.dailyNeed}</td>
+    <td>${r.availableSupply}</td><td>${escapeHtml(r.status)}</td><td>${r.affected}</td><td>${escapeHtml(r.remarks)}</td></tr>`).join('');
+  c.innerHTML=summary + `<div class="table-wrap"><table><thead><tr><th>#</th><th>District</th><th>Barangay</th><th>Zone</th><th>Interviewee</th><th>Date/Time</th><th>Population</th><th>Normal</th><th>Current</th><th>Current Supply</th><th>Daily Need</th><th>Available</th><th>Status</th><th>Affected</th><th>Remarks</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function refreshViews(){ renderTable(); refreshDashboard(); refreshMap(); refreshReport(); }
+
+function exportCSV(){
+  if(!records.length){ alert('No records to export yet.'); return; }
+  const headers=['District','Barangay','Zone','Latitude X','Latitude Y','Name of Interviewee','Date and Time of Interview','Gina-usar sang Pamilya (Owned)','Gina-usar sang pamilya kag pumuluyo','Population','Well Depth','Normal Level','Current Level','Other Water Source','Sa diin gina usar ang tubig','Remarks','Photo File Name','Volume per Shallow Well','Total Daily Water Need','Current Supply of Shallow Wells','Available Water Supply','Status of Water Sufficiency','Individuals Affected'];
+  const rows=records.map(r=>[r.district,r.barangay,r.zone,r.latX,r.latY,r.interviewee,r.interviewDateTime,r.usedByFamily,r.usedByFamilyResidents,r.population,r.wellDepth,r.normalLevel,r.currentLevel,r.otherWaterSource,r.waterUse,r.remarks,r.photoName,r.volumePerWell,r.dailyNeed,r.currentSupply,r.availableSupply,r.status,r.affected]);
+  downloadFile('shallow_well_records_full.csv',[headers,...rows].map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv;charset=utf-8;');
+}
+function exportJSON(){ downloadFile('shallow_well_records_full_backup.json',JSON.stringify(records,null,2),'application/json;charset=utf-8;'); }
+function downloadFile(filename,content,type){ const blob=new Blob([content],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); }
+
+// Updated to uncheck chips and hide/clear the text input on clear
+function clearForm(){ 
+  ids.forEach(id => {
+    if (id === 'otherWaterSource') {
+      document.querySelectorAll('input[name="otherWaterSource"]').forEach(cb => cb.checked = false);
+      const otherText = document.getElementById('otherWaterSourceText');
+      if (otherText) {
+        otherText.value = '';
+        otherText.style.display = 'none';
+      }
+      return;
+    }
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  }); 
+  document.getElementById('photoInput').value=''; 
+  document.getElementById('photoName').value=''; 
+  document.getElementById('photoPreview').removeAttribute('src'); 
+  currentPhotoData=''; 
+  calculate(); 
+}
+
+function clearRecords(){ if(!confirm('Delete all saved records on this device?')) return; records=[]; saveRecords(); }
+
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active', p.id===name));
+  if(name==='map') refreshMap();
+  if(name==='report') refreshReport();
+}
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>showTab(btn.dataset.tab)));
+document.getElementById('goDashboardBtn').addEventListener('click',()=>showTab('dashboard'));
+document.getElementById('goReportBtn').addEventListener('click',()=>showTab('report'));
+
+document.getElementById('todayBtn').addEventListener('click',()=>{
+  const now=new Date(), tzOffset=now.getTimezoneOffset();
+  const local=new Date(now.getTime()-tzOffset*60000).toISOString().slice(0,16);
+  document.getElementById('interviewDateTime').value=local;
+});
+document.getElementById('gpsBtn').addEventListener('click',()=>{
+  if(!navigator.geolocation){ alert('Geolocation is not supported on this device/browser.'); return; }
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById('latX').value=pos.coords.latitude.toFixed(6);
+    document.getElementById('latY').value=pos.coords.longitude.toFixed(6);
+  },()=>alert('Unable to detect GPS coordinate. Please allow location access.'),{enableHighAccuracy:true, timeout:12000, maximumAge:0});
+});
+document.getElementById('photoBtn').addEventListener('click',()=>document.getElementById('photoInput').click());
+document.getElementById('photoInput').addEventListener('change',e=>{
+  const file=e.target.files && e.target.files[0]; if(!file) return;
+  document.getElementById('photoName').value=file.name;
+  const reader=new FileReader();
+  reader.onload=ev=>{ currentPhotoData=ev.target.result||''; document.getElementById('photoPreview').src=currentPhotoData; };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('addBtn').addEventListener('click',addRecord);
+document.getElementById('clearFormBtn').addEventListener('click',clearForm);
+document.getElementById('exportCsvBtn').addEventListener('click',exportCSV);
+document.getElementById('exportCsvBtn2').addEventListener('click',exportCSV);
+document.getElementById('jsonBtn').addEventListener('click',exportJSON);
+document.getElementById('printBtn').addEventListener('click',()=>window.print());
+document.getElementById('deleteAllBtn').addEventListener('click',clearRecords);
+document.getElementById('syncUrl').addEventListener('change',saveSettings);
+document.getElementById('driveBtn').addEventListener('click',()=>window.open('https://drive.google.com/drive/folders/1-FGfMXCA7W4b7BDpvdW2J-0vQgRQQAuy','_blank'));
+document.getElementById('driveBtn2').addEventListener('click',()=>window.open('https://drive.google.com/drive/folders/1-FGfMXCA7W4b7BDpvdW2J-0vQgRQQAuy','_blank'));
+
+document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
+  const url=text('syncUrl');
+  if(!url){ alert('Please paste your Google Apps Script Web App URL first.'); return; }
+  if(!records.length){ alert('No records to sync.'); return; }
+  const status=document.getElementById('syncStatus');
+  status.textContent='Syncing...';
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({records})});
+    const out=await res.text();
+    status.textContent=res.ok?`Sync complete. Server response: ${out}`:`Sync failed. Server response: ${out}`;
+    status.className='notice' + (res.ok?'':' warning');
+  }catch(err){
+    status.textContent='Sync failed. Check your Apps Script URL, deployment access, and internet connection.';
+    status.className='notice warning';
+  }
+});
+
+window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='block'; });
+document.getElementById('installBtn').addEventListener('click', async ()=>{
+  if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; }
+  else alert('Use your browser menu and choose Add to Home Screen or Install App.');
+});
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+calculate(); loadSettings(); loadRecords();
+</script>
+</body>
+</html>
